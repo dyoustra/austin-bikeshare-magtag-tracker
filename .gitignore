@@ -1,0 +1,7 @@
+# Never commit WiFi credentials — CircuitPython reads these at boot
+settings.toml
+
+.DS_Store
+__pycache__/
+*.pyc
+.pytest_cache/
