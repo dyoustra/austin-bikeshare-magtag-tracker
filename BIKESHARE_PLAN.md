@@ -3370,6 +3370,24 @@ git tag v1.0-hardware-verified
 
 ---
 
+## Status as of 2026-08-01
+
+**Tasks 1–17 complete and committed.** 135 host tests pass. All six screens rendered
+to PNG and visually reviewed across six fixtures.
+
+Four defects were found during execution that the plan had not anticipated:
+
+1. `code.py` shadowed the CPython stdlib `code` module, turning pytest failures into
+   `INTERNALERROR`. Entry point renamed to `main.py`.
+2. Unicode glyphs (`⚡ ↑ … ›`) render in the Pillow preview but are missing from
+   `terminalio.FONT`. Switched to ASCII, guarded by a test walking every screen.
+3. The preview used a proportional host font, so overflowing layouts looked fine.
+   Now draws character-by-character at exactly `6px * scale`.
+4. The map sidebar excluded the home station and the outage screen omitted its
+   timestamp — both fixed with regression tests.
+
+**Remaining: Task 18 steps 5–8 only**, all hardware-gated.
+
 ## Deferred until the MagTag is reconnected
 
 Tasks 1–17 and Task 18 steps 1–4 need no hardware. Task 18 steps 5–8 are the only
