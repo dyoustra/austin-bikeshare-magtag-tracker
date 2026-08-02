@@ -98,19 +98,39 @@ in NVM, which is writable at runtime and invisible to the filesystem.
 | `code.py` | device | Main loop, button dispatch, refresh policy | no |
 | `bikeshare.py` | device | HTTP fetch + extraction from `station_status` | with fixtures |
 | `model.py` | device | **Pure**: raw counts → view-models, status words, deltas, glow state | **yes** |
-| `render.py` | device | View-model → `displayio` | no |
+| `layout.py` | device | **Pure**: view-model → display list of drawing primitives | **yes** |
+| `render.py` | device | Display list → `displayio` (thin backend) | no |
 | `glow.py` | device | NeoPixel color, brightness, NVM persistence | no |
 | `stations.py` | device | Generated static station table | yes |
 | `tools/gen_stations.py` | Mac | Regenerates `stations.py` from live feed | yes |
+| `tools/preview.py` | Mac | Display list → PNG via Pillow (thin backend) | — |
 | `tools/wifi_scan.py` | device | Diagnostic: prints visible SSIDs + authmode + band | no |
-| `tests/` | Mac | pytest suite against `model.py` | — |
+| `tests/` | Mac | pytest suite against `model.py` and `layout.py` | — |
 | `fixtures/*.json` | device | Test data for offline development | — |
 
-**Hard rule:** `model.py` must never import `displayio`, `board`, `neopixel`, or
-`wifi`. Everything that decides *what to show* lives there; `render.py` only decides
-*where pixels go*. This makes every display state testable without hardware.
+**Hard rule:** `model.py` and `layout.py` must never import `displayio`, `board`,
+`neopixel`, or `wifi`. Everything that decides *what to show* lives in `model.py`;
+everything that decides *where pixels go* lives in `layout.py`. Only the two thin
+backends touch a rendering API.
 
-### 4.1 `stations.py` generated contents
+### 4.1 Display list
+
+`layout.py` returns a list of primitive tuples rather than drawing anything:
+
+| Primitive | Form |
+|---|---|
+| Filled rectangle | `("rect", x, y, w, h, gray)` |
+| Outlined rectangle | `("frame", x, y, w, h, gray)` |
+| Line | `("line", x0, y0, x1, y1, gray)` |
+| Text | `("text", x, y, string, scale, gray)` |
+
+`gray` is `0..3` (0 = white, 3 = black), matching the panel's 2-bit palette.
+
+Two backends consume this list: `render.py` on the device and `tools/preview.py` on
+the Mac. Because both read the same list, PNG previews cannot drift from what the
+panel shows — and every screen is verifiable without hardware attached.
+
+### 4.2 `stations.py` generated contents
 
 Per station: `id`, `name`, `lat`, `lon`, `capacity`, `address`, and
 **`dist_m`** — precomputed metres from home station 14. Precomputing distance means
@@ -158,14 +178,22 @@ to mush on e-ink, while a slash reads as "crossed out" at any size.
 ```
 pitch      = 280 // capacity
 gap        = 5 if pitch >= 18 else 4 if pitch >= 13 else 3
-pill_width = max(6, pitch - gap)
+pill_width = min(24, max(6, pitch - gap))
+pitch      = min(pitch, pill_width + gap)      # re-tighten if clamped
+row_width  = (capacity - 1) * pitch + pill_width
+x0         = 8 + (280 - row_width) // 2        # row is centred
 ```
+
+The 24 px clamp exists because low-capacity stations would otherwise produce absurd
+pills — capacity 5 yields a raw pitch of 56 px. After clamping, pitch is re-tightened
+so the row stays visually coherent rather than sparse, then centred.
 
 | Capacity | Pitch | Pill width |
 |---|---|---|
+| 5 (system min) | 29 | 24 (clamped) |
 | 13 (home) | 21 | 16 |
 | 19 (Dean Keeton) | 14 | 10 |
-| 23 (system max) | 12 | 9 |
+| 25 (system max) | 11 | 8 |
 
 Row height: 28 px on glance screens, 20 px on detail screens.
 
@@ -248,6 +276,29 @@ Derived from live data, so it appears and clears on its own. No dates are hardco
 
 `terminalio.FONT` only, at scales 1–3. No BDF font files — this avoids consuming
 flash and removes an asset dependency. The large `3 / 13` figure is scale 3.
+
+`terminalio.FONT` is a fixed 6 × 14 px cell, so text width is exactly
+`6 * scale * len(text)` — width is computable without measuring, which is why layout
+can live in a pure module.
+
+### 5.7 Text truncation
+
+Station names reach **45 characters** (`E 12th/San Jacinto @ State Capitol Visitors G`),
+far wider than the panel. E-ink cannot scroll, so all text is truncated to fit its
+region, with a trailing `…` when shortened.
+
+| Region | Scale | Budget |
+|---|---|---|
+| Screen title (glance/detail header) | 2 | 24 chars |
+| Nearest-bike list entry | 1 | 28 chars |
+| Map sidebar entry | 1 | 18 chars |
+
+Truncation is a pure function in `model.py` and is unit-tested, including the case
+where the name is exactly at the limit.
+
+**Address line:** station 44's `address` field is `"Dean Keeton/Whitis"` — identical
+to its name. When address equals name, the address line is omitted rather than
+printed twice.
 
 ---
 
