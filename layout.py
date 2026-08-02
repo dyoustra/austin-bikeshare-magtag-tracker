@@ -27,6 +27,14 @@ TITLE_CHARS = 24
 LIST_CHARS = 28
 SIDEBAR_CHARS = 18
 
+# ASCII only -- terminalio.FONT lacks glyphs for most non-ASCII codepoints and
+# silently renders them blank. Swap these if a hardware glyph probe shows the
+# Unicode forms are available; nothing else needs to change.
+EBIKE_MARK = "*"
+UP = "+"
+DOWN = "-"
+CHEVRON = ">"
+
 MAP_W = 128
 MAP_TOP = 26
 MAP_BOTTOM = 112
@@ -79,7 +87,7 @@ def _delta_text(delta):
     if not delta:
         return ""
     change, minutes = delta
-    arrow = "↑" if change > 0 else "↓"
+    arrow = UP if change > 0 else DOWN
     return "%s%d in %dm" % (arrow, abs(change), minutes)
 
 
@@ -103,8 +111,10 @@ def screen_glance(vm, sys_vm, delta, updated, hint, offline):
     cmds.append(("text", MARGIN, 34, "%d / %d" % (vm["bikes"], vm["capacity"]), 3, BLACK))
     cmds.extend(slot_row(vm, y=78, height=22))
 
-    if vm["ebikes"]:
-        ready = "⚡%s ready" % _plural(vm["ebikes"], "e-bike")
+    if vm["ebikes"] and vm["classics"]:
+        ready = "%s + %d classic" % (_plural(vm["ebikes"], "e-bike"), vm["classics"])
+    elif vm["ebikes"]:
+        ready = "%s ready" % _plural(vm["ebikes"], "e-bike")
     elif vm["bikes"]:
         ready = "%s ready" % _plural(vm["classics"], "classic")
     else:
@@ -129,8 +139,10 @@ def screen_detail(vm, delta, updated, offline):
 
     col2 = 150
     rows = (
-        ("⚡" + _plural(vm["ebikes"], "e-bike"), "%d docks open" % vm["docks_open"]),
-        (_plural(vm["classics"], "classic"), _plural(vm["docks_broken"], "dock broken")),
+        (_plural(vm["ebikes"], "e-bike"), "%d docks open" % vm["docks_open"]),
+        # "broken dock", not "dock broken" -- _plural suffixes the last word,
+        # so the noun has to come last or it produces "0 dock brokens".
+        (_plural(vm["classics"], "classic"), _plural(vm["docks_broken"], "broken dock")),
         (_plural(vm["broken_bikes"], "broken bike"), _delta_text(delta)),
     )
     y = 60
@@ -153,7 +165,10 @@ def screen_nearest(near, sys_vm, updated, offline):
     else:
         y = 36
         for entry in near:
-            tag = "⚡%d" % entry["ebikes"] if entry["ebikes"] else " %d" % entry["bikes"]
+            tag = (
+                "%s%d" % (EBIKE_MARK, entry["ebikes"])
+                if entry["ebikes"] else " %d" % entry["bikes"]
+            )
             cmds.append(("text", MARGIN, y, tag, 1, BLACK))
             cmds.append((
                 "text", MARGIN + 30, y,
@@ -233,9 +248,12 @@ def screen_map(records, sys_vm, updated, offline, count=16):
             cmds.append(("frame", x, y, DOT + 2, DOT + 2, BLACK))
         elif bikes > 0:
             cmds.append(("rect", x, y, DOT, DOT, BLACK))
-            ranked.append((bikes, meta[stations.S_NAME], meta[stations.S_DIST]))
         else:
-            cmds.append(("rect", x + 1, y + 1, 2, 2, MID))
+            cmds.append(("rect", x + 1, y + 1, 3, 3, MID))
+        # Home is ranked too: it is drawn differently, but excluding it made
+        # the sidebar claim "no bikes nearby" while home had three.
+        if bikes > 0:
+            ranked.append((bikes, meta[stations.S_NAME], meta[stations.S_DIST]))
 
     sx = MAP_W + 12
     y = MAP_TOP + 4

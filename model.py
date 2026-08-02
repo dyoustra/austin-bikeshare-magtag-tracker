@@ -57,6 +57,12 @@ def is_lending(status):
     return status in _LENDING
 
 
+# ASCII only. terminalio.FONT returns None from get_glyph() for codepoints it
+# lacks, so a missing glyph renders as a blank rather than an error. Keeping
+# every string ASCII means the panel always shows what the tests assert.
+ELLIPSIS = ".."
+
+
 def truncate(text, limit):
     """Shorten to `limit` characters total, ellipsis included.
 
@@ -64,7 +70,7 @@ def truncate(text, limit):
     """
     if not text or len(text) <= limit:
         return text
-    return text[: limit - 1] + "…"
+    return text[: limit - len(ELLIPSIS)] + ELLIPSIS
 
 
 # --------------------------------------------------------------------------

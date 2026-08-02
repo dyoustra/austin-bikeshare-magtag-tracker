@@ -47,8 +47,18 @@ def test_is_lending():
 
 def test_truncate_shortens_with_ellipsis():
     name = "E 12th/San Jacinto @ State Capitol Visitors G"
-    assert model.truncate(name, 24) == "E 12th/San Jacinto @ St…"
+    assert model.truncate(name, 24) == "E 12th/San Jacinto @ S.."
     assert len(model.truncate(name, 24)) == 24
+
+
+def test_all_display_strings_are_ascii():
+    # terminalio.FONT has no glyph for most non-ASCII codepoints and renders
+    # them as blanks. The host preview font DOES have them, so a non-ASCII
+    # string looks fine in a PNG and disappears on the panel.
+    import layout
+    for value in (model.ELLIPSIS, layout.EBIKE_MARK, layout.UP, layout.DOWN,
+                  layout.CHEVRON):
+        assert value.isascii(), repr(value)
 
 
 def test_truncate_leaves_short_text_alone():

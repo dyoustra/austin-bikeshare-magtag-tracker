@@ -34,10 +34,10 @@ def test_glance_omits_delta_when_none():
 
 def test_glance_renders_up_and_down_deltas():
     vm, sysvm = vms()
-    assert "↑2 in 20m" in texts(
+    assert "%s2 in 20m" % layout.UP in texts(
         layout.screen_glance(vm, sysvm, (2, 20), "7:31pm", "", False)
     )
-    assert "↓3 in 15m" in texts(
+    assert "%s3 in 15m" % layout.DOWN in texts(
         layout.screen_glance(vm, sysvm, (-3, 15), "7:31pm", "", False)
     )
 
@@ -61,7 +61,7 @@ def test_glance_truncates_a_long_station_name():
     vm["name"] = "E 12th/San Jacinto @ State Capitol Visitors G"
     cmds = layout.screen_glance(vm, sysvm, None, "7:31pm", "", False)
     assert in_bounds(cmds)
-    assert "…" in texts(cmds)
+    assert model.ELLIPSIS in texts(cmds)
 
 
 def test_detail_shows_every_field():
@@ -70,9 +70,9 @@ def test_detail_shows_every_field():
     assert "1 e-bike" in t
     assert "3 classic" in t
     assert "2 broken bike" in t
-    assert "3 dock" in t and "broken" in t
+    assert "3 broken docks" in t
     assert "4 docks open" in t
-    assert "↑2 in 20m" in t
+    assert "%s2 in 20m" % layout.UP in t
 
 
 def test_detail_omits_open_status_word():
@@ -101,3 +101,25 @@ def test_both_screens_stay_in_bounds_for_every_fixture():
         vm, sysvm = vms(f)
         assert in_bounds(layout.screen_glance(vm, sysvm, (2, 20), "7:31pm", "x", 5))
         assert in_bounds(layout.screen_detail(vm, (2, 20), "7:31pm", 5))
+
+
+def test_pluralisation_puts_the_noun_last():
+    # "dock broken" would pluralise to "0 dock brokens".
+    vm, sysvm = vms("broken_docks")
+    t = texts(layout.screen_detail(vm, None, "7:31pm", False))
+    assert "brokens" not in t
+    assert "3 broken docks" in t
+
+
+def test_singular_forms():
+    vm, sysvm = vms("busy")
+    vm.update(docks_broken=1, broken_bikes=1, ebikes=1, classics=0, bikes=1)
+    t = texts(layout.screen_detail(vm, None, "7:31pm", False))
+    assert "1 e-bike" in t and "1 e-bikes" not in t
+    assert "1 broken dock" in t and "1 broken docks" not in t
+
+
+def test_glance_shows_both_types_when_mixed():
+    vm, sysvm = vms("busy")
+    t = texts(layout.screen_glance(vm, sysvm, None, "7:31pm", "", False))
+    assert "2 e-bikes + 1 classic" in t

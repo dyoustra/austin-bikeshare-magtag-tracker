@@ -43,7 +43,7 @@ def test_nearest_truncates_long_names():
     }]
     cmds = layout.screen_nearest(near, sysvm, "7:31pm", False)
     assert in_bounds(cmds)
-    assert "…" in texts(cmds)
+    assert model.ELLIPSIS in texts(cmds)
 
 
 def test_health_shows_totals_and_bar():
