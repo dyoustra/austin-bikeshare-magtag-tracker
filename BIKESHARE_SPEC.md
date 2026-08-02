@@ -85,9 +85,15 @@ infrastructure. As of 2026-08-01 all 84 stations report `is_renting: false` and
 | Filesystem | Read-only to CircuitPython by default | Settings persist in `microcontroller.nvm` |
 | Power | USB (any 5 V source; no host required) | Always awake; NeoPixels always available |
 
-**Filesystem note:** `storage.remount()` would let `code.py` write files but flips
-CIRCUITPY read-only to the host Mac, breaking `sync.sh`. Brightness therefore lives
-in NVM, which is writable at runtime and invisible to the filesystem.
+**Filesystem note:** `storage.remount()` would let the entry point write files but
+flips CIRCUITPY read-only to the host Mac, breaking `sync.sh`. Brightness therefore
+lives in NVM, which is writable at runtime and invisible to the filesystem.
+
+**Entry point is `main.py`, not `code.py`.** CircuitPython accepts either, but
+`code.py` shadows the CPython stdlib `code` module — which `pdb` imports — so any
+`code.py` on the host `sys.path` turns pytest failures into `INTERNALERROR`.
+CircuitPython prefers `code.py` when both exist, so `sync.sh` deletes any stale one
+from the device.
 
 ---
 
@@ -95,7 +101,7 @@ in NVM, which is writable at runtime and invisible to the filesystem.
 
 | File | Location | Role | Unit-testable on Mac |
 |---|---|---|---|
-| `code.py` | device | Main loop, button dispatch, refresh policy | no |
+| `main.py` | device | Main loop, button dispatch, refresh policy | no |
 | `bikeshare.py` | device | HTTP fetch + extraction from `station_status` | with fixtures |
 | `model.py` | device | **Pure**: raw counts → view-models, status words, deltas, glow state | **yes** |
 | `layout.py` | device | **Pure**: view-model → display list of drawing primitives | **yes** |
@@ -436,7 +442,7 @@ budget entirely — that decision stands on network cost, not memory.
 
 ### 9.1 Fixture-driven development
 
-A `USE_FIXTURE` flag in `code.py` loads from `fixtures/` instead of the network,
+A `USE_FIXTURE` flag in `main.py` loads from `fixtures/` instead of the network,
 so the full visual design can be verified on hardware before the fleet returns.
 
 | Fixture | Purpose |

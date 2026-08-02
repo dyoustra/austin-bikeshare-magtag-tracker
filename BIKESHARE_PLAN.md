@@ -18,6 +18,11 @@
 - Feed URL: `https://austin.publicbikesystem.net/customer/gbfs/v3.0/station_status`
 - `adafruit_requests` drains the response stream on first access — capture `r.content` once, then `json.loads()` the bytes. Never call `r.json()` after reading `r.content`.
 - Total system capacity is **1142** across **84** stations.
+- **The entry point is `main.py`, never `code.py`.** CircuitPython accepts either, but
+  `code.py` shadows the CPython stdlib `code` module — and `pdb` imports it, so any
+  `code.py` on `sys.path` turns pytest failures into `INTERNALERROR`. CircuitPython
+  prioritises `code.py` over `main.py`, so `sync.sh` must delete a stale `code.py`
+  from the device or it will silently shadow `main.py`.
 - All commits use `git commit -m`. Commit at the end of every task.
 
 ---
@@ -2862,7 +2867,8 @@ button never feels unresponsive."
 ### Task 17: Main loop
 
 **Files:**
-- Create: `code.py` (replaces the button demo)
+- Create: `main.py` (the entry point — **not** `code.py`, see Global Constraints)
+- Delete: `archive/button_demo.py` stays archived; nothing at the repo root may be named `code.py`
 - Test: `tests/test_screen_machine.py`
 
 **Interfaces:**
@@ -2991,13 +2997,16 @@ class ScreenMachine:
 Run: `python3 -m pytest tests/test_screen_machine.py -v`
 Expected: 8 tests PASS
 
-- [ ] **Step 5: Write `code.py`**
+- [ ] **Step 5: Write `main.py`**
 
 ```python
 """CapMetro Bikeshare tracker for the Adafruit MagTag.
 
 A: W 26th/Nueces (glance / detail)   B: Dean Keeton/Whitis (glance / detail)
 C: NeoPixel brightness               D: nearest bike / system health / map
+
+Named main.py, not code.py: CircuitPython accepts either, but code.py
+shadows the CPython stdlib `code` module and breaks the host test suite.
 
 See BIKESHARE_SPEC.md. Pure logic lives in model.py and layout.py and is
 unit-tested on the host; this file only wires it to hardware.
@@ -3156,13 +3165,13 @@ while True:
 
 - [ ] **Step 6: Verify syntax and full suite**
 
-Run: `python3 -c "import ast; ast.parse(open('code.py').read()); print('syntax OK')" && python3 -m pytest -v`
+Run: `python3 -c "import ast; ast.parse(open('main.py').read()); print('syntax OK')" && python3 -m pytest -v`
 Expected: `syntax OK`; every test passes
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add code.py model.py tests/test_screen_machine.py
+git add main.py model.py tests/test_screen_machine.py
 git commit -m "Add main loop and screen state machine
 
 Navigation is a pure state machine in model.py so every transition --
@@ -3202,11 +3211,15 @@ if [ ! -d "$VOLUME" ]; then
   exit 1
 fi
 
-for f in code.py model.py layout.py render.py glow.py bikeshare.py stations.py; do
+# CircuitPython prefers code.py over main.py, so a stale code.py from the
+# factory demo would silently shadow everything we deploy.
+rm -f "$VOLUME/code.py"
+
+for f in main.py model.py layout.py render.py glow.py bikeshare.py stations.py; do
   cp "$SRC/$f" "$VOLUME/$f"
 done
 
-# Fixtures are only needed when code.py sets USE_FIXTURE.
+# Fixtures are only needed when main.py sets USE_FIXTURE.
 if [ "${WITH_FIXTURES:-0}" = "1" ]; then
   mkdir -p "$VOLUME/fixtures"
   cp "$SRC"/fixtures/*.json "$VOLUME/fixtures/"
@@ -3275,7 +3288,12 @@ python3 tools/preview.py       # render every screen to preview/*.png
 WITH_FIXTURES=1 ./sync.sh      # also copy fixtures for offline mode
 ```
 
-Set `USE_FIXTURE = "busy"` in `code.py` to run without a network.
+Set `USE_FIXTURE = "busy"` in `main.py` to run without a network.
+
+The entry point is `main.py`, not `code.py`: CircuitPython accepts either, but
+`code.py` shadows the CPython stdlib `code` module and breaks the host test suite.
+`sync.sh` deletes any stale `code.py` from the device, since CircuitPython would
+otherwise prefer it.
 
 ## Regenerate static data
 
