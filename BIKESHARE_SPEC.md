@@ -79,7 +79,7 @@ infrastructure. As of 2026-08-01 all 84 stations report `is_renting: false` and
 | Constraint | Value | Consequence |
 |---|---|---|
 | Panel | 296 × 128 px, 2-bit (4 gray levels) | Enough tonal range for 4 distinct slot states |
-| E-ink refresh floor | ~180 s | Presses inside cooldown must queue |
+| E-ink refresh floor | **5.1 s measured** | Presses inside cooldown must queue |
 | Free flash | ~531 KB | No large font/sprite assets |
 | WiFi | 2.4 GHz only, **WPA2-Personal only** | No WPA2-Enterprise, no captive portals |
 | Filesystem | Read-only to CircuitPython by default | Settings persist in `microcontroller.nvm` |
@@ -358,7 +358,7 @@ reboot and power loss with no host attached.
 |---|---|
 | `BUTTON_POLL` | 0.05 s |
 | `POLL_INTERVAL` | 60 s |
-| `EINK_MIN_REFRESH` | 180 s (enforced via `display.time_to_refresh`) |
+| E-ink cooldown | 5.1 s measured, enforced via `display.time_to_refresh` |
 | `IDLE_RETURN` | 600 s |
 | `STALE_AFTER` | 600 s |
 
@@ -368,7 +368,7 @@ Data is polled every 60 s, but the panel refreshes only when **the rendered cont
 actually changed** — the view-model is hashed and compared against what is currently
 displayed. This avoids pointless e-ink flashing when counts are static.
 
-Button presses force a screen change. A press landing inside the 180 s cooldown is
+Button presses force a screen change. A press landing inside the panel cooldown is
 **queued** and applied when the cooldown expires; NeoPixel feedback is immediate, since
 the panel is far too slow to acknowledge a press. Only the most recent queued press
 is retained.

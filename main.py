@@ -137,7 +137,7 @@ def redraw(now):
         pending = False
         return
     if magtag.display.time_to_refresh > 0:
-        # Inside the ~180s e-ink cooldown. Queue and apply when it expires.
+        # Inside the ~5s e-ink cooldown. Queue and apply when it expires.
         pending = True
         return
     renderer.draw(cmds)

@@ -82,6 +82,6 @@ class Renderer:
         """Refresh the panel.
 
         Caller must check display.time_to_refresh first; refreshing inside
-        the ~180s cooldown raises RuntimeError.
+        the ~5s cooldown raises RuntimeError.
         """
         self.display.refresh()
