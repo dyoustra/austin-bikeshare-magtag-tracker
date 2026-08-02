@@ -123,3 +123,19 @@ def test_glance_shows_both_types_when_mixed():
     vm, sysvm = vms("busy")
     t = texts(layout.screen_glance(vm, sysvm, None, "7:31pm", "", False))
     assert "2 e-bikes + 1 classic" in t
+
+
+def test_outage_glance_still_shows_freshness():
+    # Without this, "system is down" and "this device stopped fetching" look
+    # identical -- and the outage screen is what shows for months.
+    vm, sysvm = vms("outage")
+    assert "7:31pm" in texts(
+        layout.screen_glance(vm, sysvm, None, "7:31pm", "", False)
+    )
+
+
+def test_outage_glance_shows_offline_marker():
+    vm, sysvm = vms("outage")
+    assert "offline 14m" in texts(
+        layout.screen_glance(vm, sysvm, None, "7:31pm", "", 14)
+    )

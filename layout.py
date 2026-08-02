@@ -105,7 +105,13 @@ def screen_glance(vm, sys_vm, delta, updated, hint, offline):
             "text", MARGIN, 104,
             "0 bikes at all %d stations" % sys_vm["station_count"], 1, BLACK,
         ))
+        # The outage screen still needs freshness. Without it there is no way
+        # to tell "the system is down" from "this device stopped fetching" --
+        # and during the recovery this is the screen shown for months.
         cmds.append(("text", MARGIN, 116, "system-wide outage", 1, MID))
+        cmds.append(right_text(
+            "offline %dm" % offline if offline else updated, 116, 1, MID
+        ))
         return cmds
 
     cmds.append(("text", MARGIN, 34, "%d / %d" % (vm["bikes"], vm["capacity"]), 3, BLACK))
