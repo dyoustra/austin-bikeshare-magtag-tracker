@@ -1,9 +1,23 @@
 import stations
 
 
-def test_station_count_and_capacity():
-    assert len(stations.STATIONS) == 84
-    assert stations.TOTAL_CAPACITY == 1142
+def test_total_capacity_matches_the_table():
+    # Asserted against the table itself, not a snapshot: CapMetro added two
+    # stations (84 -> 86) as the fleet returned, and a hardcoded count turns
+    # every real-world change into a spurious test failure.
+    assert stations.TOTAL_CAPACITY == sum(
+        s[stations.S_CAP] for s in stations.STATIONS.values()
+    )
+
+
+def test_station_table_is_a_plausible_size():
+    assert 50 < len(stations.STATIONS) < 200
+
+
+def test_stations_are_sorted_nearest_first():
+    # nearest_with_bikes relies on this to stop early instead of sorting.
+    dists = [s[stations.S_DIST] for s in stations.STATIONS.values()]
+    assert dists == sorted(dists)
 
 
 def test_home_station_fields():

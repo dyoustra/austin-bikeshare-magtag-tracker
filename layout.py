@@ -62,13 +62,22 @@ def slot_row(vm, y, height):
     cmds = []
     for i, state in enumerate(vm["slots"]):
         x = x0 + i * pitch
+        # Visual grammar: filled = a bike is here, hollow = no bike;
+        # a slash means broken. So a filled+slashed pill is a dead bike
+        # occupying a dock, and hollow+slashed is a dock that cannot be used.
         if state == model.SLOT_EBIKE:
             cmds.append(("rect", x, y, pill, height, BLACK))
         elif state == model.SLOT_CLASSIC:
             cmds.append(("rect", x, y, pill, height, MID))
+        elif state == model.SLOT_BROKEN_BIKE:
+            # Light fill, not mid: a broken bike must not be mistaken for a
+            # rentable classic. GBFS gives no type for disabled vehicles.
+            cmds.append(("rect", x, y, pill, height, LIGHT))
+            cmds.append(("frame", x, y, pill, height, BLACK))
+            cmds.append(("line", x, y + height - 1, x + pill - 1, y, BLACK))
         elif state == model.SLOT_OPEN:
             cmds.append(("frame", x, y, pill, height, LIGHT))
-        else:  # SLOT_BROKEN -- hollow with a slash, legible at any pill width
+        else:  # SLOT_BROKEN_DOCK -- hollow with a slash
             cmds.append(("frame", x, y, pill, height, BLACK))
             cmds.append(("line", x, y + height - 1, x + pill - 1, y, BLACK))
     return cmds
@@ -144,20 +153,33 @@ def screen_detail(vm, delta, updated, offline):
     cmds.extend(slot_row(vm, y=34, height=18))
 
     col2 = 150
+    # "broken dock", not "dock broken" -- _plural suffixes the last word, so
+    # the noun has to come last or it produces "0 dock brokens".
     rows = (
-        (_plural(vm["ebikes"], "e-bike"), "%d docks open" % vm["docks_open"]),
-        # "broken dock", not "dock broken" -- _plural suffixes the last word,
-        # so the noun has to come last or it produces "0 dock brokens".
-        (_plural(vm["classics"], "classic"), _plural(vm["docks_broken"], "broken dock")),
+        ("%s rentable" % _plural(vm["ebikes"], "e-bike"),
+         "%d docks open" % vm["docks_open"]),
+        ("%s rentable" % _plural(vm["classics"], "classic"),
+         _plural(vm["docks_broken"], "broken dock")),
         (_plural(vm["broken_bikes"], "broken bike"), _delta_text(delta)),
     )
-    y = 60
+    y = 56
     for left, right in rows:
         if left:
-            cmds.append(("text", MARGIN, y, model.truncate(left, 22), 1, BLACK))
+            cmds.append(("text", MARGIN, y, model.truncate(left, 23), 1, BLACK))
         if right:
             cmds.append(("text", col2, y, model.truncate(right, 24), 1, BLACK))
-        y += 14
+        y += 13
+
+    # A broken bike is a SEPARATE bike from the rentable ones, and the
+    # headline count excludes it. Spelling out the total is what stops
+    # "1 e-bike" plus "1 bike broken" reading as one confusing bike.
+    if vm["broken_bikes"]:
+        cmds.append((
+            "text", MARGIN, y,
+            "%s in the rack, %d rentable" % (
+                _plural(vm["bikes_present"], "bike"), vm["bikes"]),
+            1, BLACK,
+        ))
 
     left = "offline %dm" % offline if offline else model.truncate(vm["address"], 22)
     cmds.extend(footer(left, "last updated %s" % updated, 116))

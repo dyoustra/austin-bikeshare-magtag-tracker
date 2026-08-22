@@ -45,7 +45,7 @@ def test_glance_renders_up_and_down_deltas():
 def test_glance_shows_derived_outage_banner():
     vm, sysvm = vms("outage")
     t = texts(layout.screen_glance(vm, sysvm, None, "7:31pm", "", False))
-    assert "0 bikes at all 84 stations" in t
+    assert "0 bikes at all %d stations" % sysvm["station_count"] in t
     assert "system-wide outage" in t
 
 

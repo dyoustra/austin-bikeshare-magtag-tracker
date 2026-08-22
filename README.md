@@ -21,12 +21,21 @@ Each pill is one dock, using all four of the panel's gray levels:
 |---|---|
 | solid black | e-bike (`EFIT`/`BOOST`/`COSMO`/`ASTRO`) |
 | mid gray | classic bike (`FIT`/`ICONIC`/`METRO`) |
+| light gray + slash | broken bike — present, occupying a dock, not rentable |
 | hollow | open dock |
 | hollow + slash | broken dock |
+
+The grammar: **filled = a bike is here, hollow = no bike; a slash means broken.**
 
 Bikes pack left — GBFS reports counts, not physical positions, so bike placement is
 not real. Broken docks *are* a fixed physical property, so they pin to the tail and
 hold a stable position across refreshes.
+
+**"1 e-bike and 1 broken bike" means two bikes.** GBFS keeps
+`num_vehicles_available` and `num_vehicles_disabled` disjoint, and a broken bike
+occupies a dock — the identity `available + disabled + docks_open + docks_disabled
+== capacity` holds at every station. The detail screen spells out the total
+("2 bikes in the rack, 1 rentable") whenever a broken bike is present.
 
 ### The glow
 

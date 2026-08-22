@@ -21,7 +21,7 @@ def test_all_fixtures_exist_and_parse():
 
 def test_outage_has_no_bikes_anywhere():
     sts = load("outage")["data"]["stations"]
-    assert len(sts) == 84
+    assert len(sts) > 50
     assert all(s["num_vehicles_available"] == 0 for s in sts)
     assert all(not s["is_renting"] for s in sts)
 

@@ -22,7 +22,8 @@ import model  # noqa: E402
 # 2-bit panel: index 0..3 maps white -> black.
 GRAYS = ((255, 255, 255), (190, 190, 190), (120, 120, 120), (0, 0, 0))
 
-FIXTURES = ("outage", "busy", "full", "broken_docks", "single_bike", "partial_recovery")
+FIXTURES = ("outage", "busy", "full", "broken_docks", "single_bike",
+            "partial_recovery", "broken_bike", "live_capture")
 
 _FONT_CACHE = {}
 

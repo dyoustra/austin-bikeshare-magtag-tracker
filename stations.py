@@ -8,13 +8,13 @@ S_NAME, S_LAT, S_LON, S_CAP, S_ADDR, S_DIST = 0, 1, 2, 3, 4, 5
 EBIKE_TYPES = frozenset(('ASTRO', 'BOOST', 'COSMO', 'EFIT'))
 CLASSIC_TYPES = frozenset(('FIT', 'ICONIC', 'METRO', 'METRO_CONNECTED'))
 
-TOTAL_CAPACITY = 1142
+TOTAL_CAPACITY = 1201
 
 # station_id -> (name, lat, lon, capacity, address, metres_from_home)
 STATIONS = {
     "14": ('W 26th/Nueces', 30.290703000000004, -97.742942, 13, '2600 Nueces Street', 0),
     "44": ('Dean Keeton/Whitis', 30.289821999999997, -97.740468, 19, 'Dean Keeton/Whitis', 258),
-    "15": ('W 28th/Rio Grande', 30.293155, -97.744154, 7, 'W 28th/Rio Grande', 297),
+    "15": ('W 28th/Rio Grande', 30.293155, -97.744154, 19, 'W 28th/Rio Grande', 297),
     "10": ('W 22.5/Rio Grande', 30.28617, -97.745201, 5, 'W 22.5/Rio Grande', 550),
     "55": ('Guadalupe/West Mall @ University Co-op', 30.285664, -97.741792, 15, 'Guadalupe/West Mall @ University Co-op', 572),
     "12": ('W 23rd/San Gabriel', 30.287401, -97.747718, 11, 'W 23rd/San Gabriel', 589),
@@ -24,8 +24,8 @@ STATIONS = {
     "7": ('W 21st/Guadalupe', 30.283985000000005, -97.74198, 11, 'W 21st/Guadalupe', 754),
     "9": ('W 21st/University', 30.283535, -97.73953, 19, 'W 21st/University', 863),
     "42": ('Dean Keeton/Park Place', 30.289310000000004, -97.733037, 15, 'Dean Keeton/Park Place', 968),
-    "8": ('E 21st/Speedway @ PCL', 30.282893999999995, -97.737349, 17, 'E 21st/Speedway @ PCL', 1023),
     "13": ('E 23rd/San Jacinto @ DKR Stadium', 30.285500000000003, -97.733492, 23, 'E 23rd/San Jacinto @ DKR Stadium', 1080),
+    "8": ('BRG/Jester Circle', 30.281353600836376, -97.73649021631262, 17, 'BRG/Jester Circle', 1213),
     "29": ('W 16th/San Antonio ', 30.279293443726747, -97.74369503298608, 11, 'W 16th/San Antonio ', 1272),
     "102": ('Dean Keeton/Robert Dedman Dr.', 30.28794598167634, -97.72881783617846, 15, '921 East Dean Keeton Street', 1397),
     "87": ('Dean Keeton/Robert Dedman Dr', 30.2878451, -97.7285697, 11, '2405 Robert Dedman Dr', 1423),
@@ -43,20 +43,22 @@ STATIONS = {
     "91": ('E 8th/San Jacinto', 30.268973000000003, -97.739926, 15, 'E. 8th/San Jacinto', 2436),
     "92": ('W 7th/Congress', 30.26877, -97.74271, 17, 'W 7th/Congress', 2442),
     "34": ('E 8th/Trinity', 30.268568345337947, -97.73871565872193, 15, 'E 8th/Trinity', 2498),
+    "104": ('Manor/Cherrywood', 30.28437227113133, -97.71798203399997, 17, '2303 Manor Road', 2509),
     "33": ('E 8th/Red River', 30.26855, -97.736492, 11, 'E 8th/Red River', 2543),
     "24": ('W 5th/Bowie', 30.269210000000005, -97.753495, 15, 'W 5th/Bowie', 2600),
     "45": ('E 11th/San Marcos', 30.269669, -97.730623, 11, 'E 11th/San Marcos', 2626),
     "22": ('W 4th/Guadalupe @ Republic Square', 30.267378511084083, -97.74749820226235, 11, 'W 4th/Guadalupe @ Republic Square', 2633),
     "20": ('W 3rd/West', 30.267756, -97.751763, 11, 'W 3rd/West', 2693),
+    "21": ('W 4th/Congress', 30.266354905259277, -97.74379181324481, 15, '102 West 4th Street', 2712),
     "18": ('W 3rd/Nueces', 30.266971999999996, -97.749462, 11, 'W 3rd/Nueces', 2716),
     "25": ('W 5th/Campbell', 30.274782000000002, -97.764786, 15, 'W 5th/Campbell', 2754),
     "23": ('E 5th/Neches @ Downtown Station', 30.265863646955363, -97.73882935478242, 15, 'E 5th/Neches @ Downtown Station', 2793),
     "46": ('E 11th/Waller', 30.268959, -97.728434, 11, 'E 11th/Victory Grill', 2796),
     "54": ('Electric Drive @ Pfluger Ped Bridge', 30.267064000000005, -97.75482, 19, 'Electric Drive @ Pfluger Ped Bridge', 2870),
-    "17": ('W 2nd/Lavaca @ City Hall', 30.264759999999995, -97.746728, 19, 'W 2nd/Lavaca @ City Hall', 2911),
+    "17": ('W 2nd/Lavaca @ City Hall', 30.264759999999995, -97.746728, 23, 'W 2nd/Lavaca @ City Hall', 2911),
     "16": ('E 2nd/Congress', 30.264095, -97.743535, 15, 'E 2nd/Congress', 2963),
     "67": ('Rosewood/Angelina', 30.269014, -97.724294, 11, 'Rosewood/Angelina', 3011),
-    "41": ('Cesar Chavez/Congress', 30.263344000000004, -97.745094, 11, 'Cesar Chavez/Congress', 3053),
+    "41": ('Cesar Chavez/Congress', 30.263344000000004, -97.745094, 23, 'Cesar Chavez/Congress', 3053),
     "51": ('E 6th/Medina', 30.264582, -97.73165, 11, 'E 6th/Medina', 3105),
     "75": ('Veterans/Atlanta @ MoPac Ped Bridge', 30.274475000000002, -97.769892, 19, 'Veterans/Atlanta @ MoPac Ped Bridge', 3166),
     "57": ('Lake Austin Blvd/Deep Eddy', 30.278107, -97.772695, 11, 'Lake Austin Blvd/Deep Eddy', 3195),
@@ -69,7 +71,7 @@ STATIONS = {
     "71": ('South Congress/Barton Springs', 30.2588339335736, -97.74619532364432, 11, 'South Congress/Barton Springs', 3562),
     "39": ('Barton Springs/Azie Morton', 30.264401000000003, -97.764315, 15, 'Barton Springs/Azie Morton', 3581),
     "26": ('E 6th/Chalmers', 30.262684, -97.724284, 11, 'E 6th/Chalmers', 3601),
-    "37": ('Barton Springs/Bouldin@ Palmer Auditorium', 30.259660000000004, -97.753445, 15, 'Barton Springs/Bouldin@ Palmer Auditorium', 3601),
+    "37": ('Barton Springs/Bouldin@ Palmer Auditorium', 30.259660000000004, -97.753445, 14, 'Barton Springs/Bouldin@ Palmer Auditorium', 3601),
     "38": ('Barton Springs/Kinney', 30.261928, -97.761131, 11, 'Barton Springs/Kinney', 3652),
     "76": ('Zilker Park', 30.265882, -97.768312, 15, 'Zilker Park', 3691),
     "61": ('One Texas Center', 30.257652999999998, -97.74898, 15, 'One Texas Center', 3725),

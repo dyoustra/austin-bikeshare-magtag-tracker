@@ -78,25 +78,39 @@ def truncate(text, limit):
 # --------------------------------------------------------------------------
 
 SLOT_EBIKE, SLOT_CLASSIC, SLOT_OPEN, SLOT_BROKEN = 0, 1, 2, 3
+SLOT_BROKEN_BIKE = 4
+
+# Kept for readability at call sites; SLOT_BROKEN means a broken *dock*.
+SLOT_BROKEN_DOCK = SLOT_BROKEN
 
 _USABLE = 280
 _MARGIN = 8
 _MAX_PILL = 24
 
 
-def slot_states(capacity, ebikes, classics, broken_docks):
-    """Build the slot row: bikes packed left, broken docks pinned right.
+def slot_states(capacity, ebikes, classics, broken_docks, broken_bikes=0):
+    """Build the slot row. Returns one state per physical dock.
 
-    Bike positions are NOT real -- GBFS reports counts only. Broken docks
-    are a fixed physical property of the station, so pinning them to the
-    tail keeps them in a stable place across refreshes instead of shuffling.
+    GBFS guarantees, verified across all 86 stations:
+
+        available + disabled + docks_open + docks_disabled == capacity
+
+    so `num_vehicles_disabled` counts bikes that are PRESENT but unrentable,
+    each occupying a dock. Omitting them (as this once did) both overstates
+    the free docks and hides the broken bike entirely -- the row claimed a
+    dock was empty when a dead bike was sitting in it.
+
+    Bike positions are NOT real; GBFS reports counts only. Broken docks are
+    a fixed physical property, so they pin to the tail and hold a stable
+    place across refreshes instead of shuffling.
 
     Truncates at `capacity` so an inconsistent feed cannot draw off-panel.
     """
     row = []
     row.extend([SLOT_EBIKE] * ebikes)
     row.extend([SLOT_CLASSIC] * classics)
-    broken = [SLOT_BROKEN] * broken_docks
+    row.extend([SLOT_BROKEN_BIKE] * broken_bikes)
+    broken = [SLOT_BROKEN_DOCK] * broken_docks
     open_count = capacity - len(row) - len(broken)
     if open_count > 0:
         row.extend([SLOT_OPEN] * open_count)
@@ -274,6 +288,7 @@ def station_vm(station_id, record):
         classics = max(0, bikes - ebikes)
 
     docks_broken = _int(record, "num_docks_disabled")
+    broken_bikes = _int(record, "num_vehicles_disabled")
     return {
         "id": station_id,
         "name": name,
@@ -285,13 +300,17 @@ def station_vm(station_id, record):
         "classics": classics,
         "docks_open": _int(record, "num_docks_available"),
         "docks_broken": docks_broken,
-        "broken_bikes": _int(record, "num_vehicles_disabled"),
+        "broken_bikes": broken_bikes,
+        # Bikes physically in the rack: rentable plus broken. The headline
+        # "1 / 13" counts only rentable ones, so this is what makes "1 e-bike
+        # and 1 broken bike" legible as two separate bikes.
+        "bikes_present": bikes + broken_bikes,
         "status": status_word(
             record.get("is_installed", False),
             record.get("is_renting", False),
             record.get("is_returning", False),
         ),
-        "slots": slot_states(capacity, ebikes, classics, docks_broken),
+        "slots": slot_states(capacity, ebikes, classics, docks_broken, broken_bikes),
         "last_reported": record.get("last_reported"),
     }
 

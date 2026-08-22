@@ -169,12 +169,33 @@ A row of `capacity` slots. Bikes pack left. Broken docks render **in their true
 index position** — a broken dock is a fixed physical property, so that position is
 real, unlike bike positions.
 
+**The GBFS capacity identity** (verified across all 86 live stations):
+
+```
+num_vehicles_available + num_vehicles_disabled
+    + num_docks_available + num_docks_disabled  ==  capacity
+```
+
+`num_vehicles_disabled` counts bikes that are **present but unrentable**, each
+occupying a dock. They are disjoint from `num_vehicles_available`: "1 e-bike and
+1 broken bike" means **two physical bikes**, one rentable. The row must show both,
+or it invents a free dock that a dead bike is sitting in.
+
 | State | Rendering |
 |---|---|
 | e-bike | solid black fill |
 | classic | solid mid-gray fill |
+| **broken bike** | **light-gray fill, black outline, black diagonal slash** |
 | open dock | white fill, gray 1 px outline |
 | broken dock | white fill, black outline, black diagonal slash |
+
+The grammar is learnable: **filled = a bike is here, hollow = no bike; a slash means
+broken.** So filled+slash is a dead bike occupying a dock, hollow+slash is a dock
+that cannot be used.
+
+A broken bike is filled *light* gray rather than mid gray so it cannot be mistaken
+for a rentable classic. GBFS publishes no type breakdown for disabled vehicles, so
+the rendering is deliberately type-agnostic.
 
 Broken docks use a slash rather than a cross-hatch: at 9–16 px wide, hatching turns
 to mush on e-ink, while a slash reads as "crossed out" at any size.

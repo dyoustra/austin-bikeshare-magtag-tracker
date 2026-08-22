@@ -15,7 +15,8 @@ import json
 import layout
 import model
 
-FIXTURES = ("outage", "busy", "full", "broken_docks", "single_bike", "partial_recovery")
+FIXTURES = ("outage", "busy", "full", "broken_docks", "single_bike",
+            "partial_recovery", "broken_bike", "live_capture")
 
 
 def all_screens(fixture):
