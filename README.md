@@ -39,8 +39,6 @@ occupies a dock — the identity `available + disabled + docks_open + docks_disa
 
 ### The glow
 
-First match wins:
-
 The **colour** says what is going on; the **number lit** counts rentable bikes,
 capped at four and filling from the left.
 
@@ -71,7 +69,7 @@ board; Adafruit's pinout does not say). `glow.LEFT_TO_RIGHT` flips it.
 ## Develop
 
 ```bash
-python3 -m pytest              # 133 host tests, no hardware needed
+python3 -m pytest              # host tests, no hardware needed
 python3 tools/preview.py       # render every screen to preview/*.png
 python3 tools/preview.py busy  # just one fixture
 ./sync.sh                      # deploy to a mounted MagTag
