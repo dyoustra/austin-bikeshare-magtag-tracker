@@ -11,6 +11,7 @@ unit-tested on the host; this file only wires it to hardware.
 """
 
 import gc
+import os
 import time
 
 import microcontroller
@@ -22,6 +23,7 @@ import layout
 import model
 import render
 import stations
+import wifinet
 
 POLL_INTERVAL = 60
 BUTTON_POLL = 0.05
@@ -37,13 +39,20 @@ machine = model.ScreenMachine()
 deltas = model.DeltaTracker()
 
 session = None
+radio = None
+networks = ()
 if USE_FIXTURE is None:
     import ssl
 
     import socketpool
     import wifi
 
-    pool = socketpool.SocketPool(wifi.radio)
+    radio = wifi.radio
+    networks = wifinet.configured_networks(os.getenv)
+    print("wifi: %d network(s) configured" % len(networks))
+    wifinet.ensure_connected(radio, networks, log=print)
+
+    pool = socketpool.SocketPool(radio)
     session = __import__("adafruit_requests").Session(
         pool, ssl.create_default_context()
     )
@@ -109,6 +118,13 @@ def poll(now):
     if client.failures and (now - last_poll) < client.backoff_s:
         return
     last_poll = now
+
+    # Rejoin before fetching. WiFi can drop, or the board can be moved to a
+    # different network entirely, and the socket layer gives no useful error
+    # for that -- it just fails repeatedly until something reconnects.
+    if radio is not None and client.failures:
+        wifinet.ensure_connected(radio, networks, log=print)
+
     doc = client.fetch(now)
     if doc is None:
         print("fetch failed (%d in a row), retrying in %ds"
@@ -155,28 +171,39 @@ redraw(_now)
 print("first screen drawn; free heap", gc.mem_free())
 
 while True:
-    now = time.monotonic()
+    # Last line of defence. Anything that escapes a helper would otherwise
+    # drop the board to the REPL, leaving a traceback on the wall until
+    # someone power-cycles it. Losing one iteration is always better.
+    #
+    # KeyboardInterrupt and CircuitPython's reload exceptions derive from
+    # BaseException, so Ctrl-C and auto-reload still work normally.
+    try:
+        now = time.monotonic()
 
-    button = buttons_down()
-    if button is not None:
-        if button == "C":
-            glow.cycle_brightness()
-            machine.last_press = now
-        elif machine.press(button, now):
+        button = buttons_down()
+        if button is not None:
+            if button == "C":
+                glow.cycle_brightness()
+                machine.last_press = now
+            elif machine.press(button, now):
+                redraw(now)
+            while buttons_down() is not None:
+                time.sleep(0.02)
+
+        if now - last_poll >= POLL_INTERVAL:
+            poll(now)
+            apply_glow(now)
             redraw(now)
-        while buttons_down() is not None:
-            time.sleep(0.02)
 
-    if now - last_poll >= POLL_INTERVAL:
-        poll(now)
-        apply_glow(now)
-        redraw(now)
+        if machine.tick(now):
+            redraw(now)
 
-    if machine.tick(now):
-        redraw(now)
+        if pending and magtag.display.time_to_refresh == 0:
+            redraw(now)
 
-    if pending and magtag.display.time_to_refresh == 0:
-        redraw(now)
-
-    glow.tick(now)
-    time.sleep(BUTTON_POLL)
+        glow.tick(now)
+        time.sleep(BUTTON_POLL)
+    except Exception as exc:  # noqa: BLE001 - deliberate catch-all
+        print("loop error (continuing):", exc)
+        gc.collect()
+        time.sleep(5)

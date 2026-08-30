@@ -29,7 +29,7 @@ fi
 # factory demo would silently shadow everything we deploy.
 rm -f "$VOLUME/code.py"
 
-MODULES="boot.py main.py model.py layout.py render.py glow.py bikeshare.py stations.py"
+MODULES="boot.py main.py model.py layout.py render.py glow.py bikeshare.py stations.py wifinet.py"
 
 # -X suppresses macOS extended attributes. Without it cp leaves an AppleDouble
 # "._name.py" beside every file, each burning a 4KB cluster on a 941KB volume.

@@ -38,10 +38,25 @@ class FeedClient:
         self.backoff_s = _BACKOFF[min(self.failures - 1, len(_BACKOFF) - 1)]
 
     def fetch(self, now):
+        """Return the parsed feed, or None. Never raises.
+
+        Catches Exception rather than a list of types. adafruit_requests
+        raises OutOfRetries -- a bare Exception subclass, neither OSError nor
+        RuntimeError -- after repeated socket failures, which escaped a
+        narrower clause and dropped a wall-mounted device to the REPL.
+
+        Enumerating exception types is the wrong shape here: the TLS stack,
+        socket pool, and library can each raise things this module has no
+        reason to know about, and the correct response to all of them is
+        identical -- keep the last good data and retry later.
+
+        KeyboardInterrupt derives from BaseException, so Ctrl-C still
+        interrupts normally.
+        """
         if self.fixture:
             try:
                 doc = load_fixture(self.fixture)
-            except (OSError, ValueError):
+            except Exception:
                 self._lose()
                 return None
             self._win(now)
@@ -55,7 +70,7 @@ class FeedClient:
             # this would fail on an already-consumed socket.
             raw = response.content
             doc = json.loads(raw)
-        except (OSError, ValueError, RuntimeError, AttributeError):
+        except Exception:
             self._lose()
             return None
         finally:
