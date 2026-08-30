@@ -428,6 +428,24 @@ IDLE_RETURN = 600
 _DEPTHS = {"A": 2, "B": 2, "D": 3}
 
 
+def should_refetch(now, last_poll, fresh_enough):
+    """Should a button press pull fresh data before drawing?
+
+    A press means "tell me what's true now", so it fetches -- but a fetch
+    blocks for ~3.4s (TLS handshake dominates), and refetching on every
+    press would stall rapid browsing (A, A, B, D) once per screen. Data
+    that is only seconds old is already the answer.
+
+    Treats a missing or future `last_poll` as stale: time.monotonic()
+    restarts at 0 on reboot, and a negative age must not wedge the device
+    into never fetching again.
+    """
+    if last_poll is None:
+        return True
+    age = now - last_poll
+    return age >= fresh_enough or age < 0
+
+
 class ScreenMachine:
     """Which screen is showing, and how presses move between them.
 

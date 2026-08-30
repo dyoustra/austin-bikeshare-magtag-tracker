@@ -58,3 +58,28 @@ def test_idle_returns_home_after_ten_minutes():
 def test_idle_does_not_fire_when_already_home():
     m = model.ScreenMachine()
     assert m.tick(now=10_000) is False
+
+
+def test_refetch_when_data_is_stale():
+    # A deliberate press means "tell me what's true now".
+    assert model.should_refetch(now=100, last_poll=0, fresh_enough=15) is True
+
+
+def test_no_refetch_while_data_is_still_fresh():
+    # Rapid browsing (A, A, B, D) must not stall 3.4s per press for data
+    # that is only seconds old.
+    assert model.should_refetch(now=5, last_poll=0, fresh_enough=15) is False
+
+
+def test_refetch_exactly_at_the_threshold():
+    assert model.should_refetch(now=15, last_poll=0, fresh_enough=15) is True
+
+
+def test_refetch_when_nothing_has_ever_been_fetched():
+    assert model.should_refetch(now=0, last_poll=None, fresh_enough=15) is True
+
+
+def test_refetch_survives_a_monotonic_clock_reset():
+    # time.monotonic() restarts at 0 on reboot; a negative age must not
+    # wedge the device into never fetching again.
+    assert model.should_refetch(now=1, last_poll=9999, fresh_enough=15) is True

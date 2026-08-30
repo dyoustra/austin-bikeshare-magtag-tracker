@@ -74,6 +74,19 @@ class Glow:
         self._apply(1.0)
         return self.level
 
+    def ack(self):
+        """Go white to acknowledge a press that starts a blocking fetch.
+
+        Deliberately has no sleep: the ~3.4s fetch itself provides the
+        duration, and apply_glow() restores the real state afterwards. So
+        white means "working" for exactly as long as the work takes, and
+        the device never looks frozen.
+        """
+        if BRIGHTNESS_LEVELS[self.level] == 0.0:
+            return
+        self.p.neopixels.brightness = min(1.0, BRIGHTNESS_LEVELS[self.level] * 1.5)
+        self.p.neopixels.fill((255, 255, 255))
+
     def tick(self, now):
         if self.motion != "steady" and BRIGHTNESS_LEVELS[self.level] > 0:
             self._apply(motion_scale(self.motion, now))

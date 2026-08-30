@@ -25,7 +25,16 @@ import render
 import stations
 import wifinet
 
+# How often to pull fresh data from the feed, in seconds. The panel only
+# redraws when the content actually changed, so lowering this costs network
+# traffic rather than screen flashing.
 POLL_INTERVAL = 60
+
+# A button press also fetches, unless the data is younger than this. Without
+# the threshold, browsing screens would stall ~3.4s per press for data that
+# is already current.
+FRESH_ENOUGH = 15
+
 BUTTON_POLL = 0.05
 
 # Set to a fixture name (e.g. "busy") to run with no network. Requires the
@@ -186,6 +195,13 @@ while True:
                 glow.cycle_brightness()
                 machine.last_press = now
             elif machine.press(button, now):
+                # A press means "tell me what's true now", so pull fresh
+                # data first -- unless we just polled, in which case drawing
+                # immediately keeps rapid browsing responsive.
+                if model.should_refetch(now, last_poll, FRESH_ENOUGH):
+                    glow.ack()          # white until the fetch returns
+                    poll(now)
+                    apply_glow(now)
                 redraw(now)
             while buttons_down() is not None:
                 time.sleep(0.02)
