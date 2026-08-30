@@ -104,8 +104,18 @@ def _plural(n, word):
     return "%d %s%s" % (n, word, "" if n == 1 else "s")
 
 
-def screen_glance(vm, sys_vm, delta, updated, hint, offline):
+def screen_glance(vm, sys_vm, delta, updated, hint, offline, have_data=True):
     cmds = [("text", MARGIN, 6, model.truncate(vm["name"], TITLE_CHARS), 2, BLACK)]
+
+    if not have_data:
+        # Nothing has ever been fetched. Drawing "0 / 13" here would be a
+        # confident claim about a station that was never read -- and it is
+        # indistinguishable from a genuinely empty station.
+        cmds.append(("text", MARGIN, 40, "NO DATA", 3, BLACK))
+        cmds.append(("text", MARGIN, 76, "cannot reach the bikeshare feed", 1, BLACK))
+        cmds.append(("text", MARGIN, 90, "check wifi in settings.toml", 1, MID))
+        cmds.extend(footer("", "retrying", 116))
+        return cmds
 
     if sys_vm.get("outage"):
         cmds.append(("text", MARGIN, 34, "0 / %d" % vm["capacity"], 3, BLACK))

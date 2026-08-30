@@ -344,6 +344,7 @@ def system_vm(records):
 # Nearest bike and glow
 # --------------------------------------------------------------------------
 
+GLOW_NODATA = "nodata"
 GLOW_OUTAGE = "outage"
 GLOW_CLOSED = "closed"
 GLOW_EMPTY = "empty"
@@ -356,6 +357,10 @@ MOTION_PULSE = "pulse"
 MOTION_BREATHE = "breathe"
 
 GLOW_COLORS = {
+    # Yellow, not blue: with no data every station reads OFFLINE, which is
+    # not-lending, which was blue -- so "cannot reach the feed" looked
+    # exactly like "the station is shut". Those need different reactions.
+    GLOW_NODATA: (255, 200, 0),
     GLOW_OUTAGE: (120, 0, 160),
     GLOW_CLOSED: (0, 80, 255),
     GLOW_EMPTY: (200, 0, 0),
@@ -395,7 +400,7 @@ def nearest_with_bikes(records, limit=3):
 PIXEL_COUNT = 4
 
 
-def lit_pixels(home_vm, sys_vm):
+def lit_pixels(home_vm, sys_vm, have_data=True):
     """How many NeoPixels to light: a bar graph of rentable bikes.
 
     One pixel per bike, capped at PIXEL_COUNT, so a glance from across the
@@ -409,7 +414,7 @@ def lit_pixels(home_vm, sys_vm):
     from the device being off or unplugged -- the red colour carries
     "empty", the single pixel carries "still alive".
     """
-    if sys_vm.get("outage") or not is_lending(home_vm["status"]):
+    if not have_data or sys_vm.get("outage") or not is_lending(home_vm["status"]):
         return PIXEL_COUNT
     bikes = home_vm["bikes"]
     if bikes <= 0:
@@ -417,13 +422,21 @@ def lit_pixels(home_vm, sys_vm):
     return min(bikes, PIXEL_COUNT)
 
 
-def glow_state(home_vm, sys_vm, stale):
+def glow_state(home_vm, sys_vm, stale, have_data=True):
     """Pick the NeoPixel state for the home station. First match wins.
 
     The closed-vs-empty split matters: both would otherwise show red, but
     'the station is shut' and 'the station is empty' call for different
     actions.
+
+    have_data=False outranks everything, including outage. With no records
+    the outage check ("zero bikes at every station") is trivially true of an
+    empty dict, so reporting an outage would assert something never
+    observed -- and every station reads OFFLINE, which is not-lending, which
+    made "cannot reach the feed" indistinguishable from "station closed".
     """
+    if not have_data:
+        return GLOW_NODATA, GLOW_COLORS[GLOW_NODATA], MOTION_BREATHE
     if sys_vm.get("outage"):
         name = GLOW_OUTAGE
         motion = MOTION_PULSE

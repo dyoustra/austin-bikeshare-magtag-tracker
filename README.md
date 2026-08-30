@@ -41,17 +41,32 @@ occupies a dock — the identity `available + disabled + docks_open + docks_disa
 
 First match wins:
 
-| Condition | Colour |
-|---|---|
-| system-wide outage | purple, slow pulse |
-| home station not lending | blue |
-| home station empty | red |
-| e-bike available | green |
-| last bike (classic) | amber |
-| 2+ classic bikes | white |
+The **colour** says what is going on; the **number lit** counts rentable bikes,
+capped at four and filling from the left.
 
-Stale data (no successful fetch in 10 min) keeps the colour but switches to a slow
-breathe, so a frozen display is visibly distinct from a real state.
+| Condition | Colour | Lit |
+|---|---|---|
+| no data ever fetched | yellow, breathing | 4 |
+| system-wide outage | purple, slow pulse | 4 |
+| home station not lending | blue | 4 |
+| home station empty | red | 1 |
+| e-bike available | green | 1-4 = bike count |
+| last bike (classic) | amber | 1 |
+| 2+ classic bikes | white | 2-4 = bike count |
+
+So three green lights means three bikes. A **full** bar of purple, blue, or yellow is
+a status rather than a count -- those states have no meaningful number.
+
+An empty station keeps one red light rather than going dark, since zero lit would be
+indistinguishable from the device being unplugged.
+
+Stale data (no successful fetch in 10 min) keeps the colour and switches to a slow
+breathe, so a frozen display is visibly distinct from a live one. Yellow is reserved
+for "never fetched anything": without it, an unreachable feed looked identical to a
+closed station, because with no records every station reads OFFLINE.
+
+Hardware pixel 0 is the **rightmost** when facing the display (verified on the
+board; Adafruit's pinout does not say). `glow.LEFT_TO_RIGHT` flips it.
 
 ## Develop
 

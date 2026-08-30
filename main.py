@@ -97,6 +97,7 @@ def build_screen(now):
     panel only refreshes when something visibly changed.
     """
     button, depth = machine.current
+    have_data = bool(records)
     offline = client.stale_minutes(now) if client.is_stale(now) else False
     updated = model.format_local_time(
         (records.get(stations.HOME_ID) or {}).get("last_reported")
@@ -107,7 +108,8 @@ def build_screen(now):
         delta = deltas.delta(sid, now)
         if depth == 0:
             cmds = layout.screen_glance(
-                vm, sys_vm, delta, updated, "%s again >" % button, offline
+                vm, sys_vm, delta, updated, "%s again >" % button, offline,
+                have_data,
             )
         else:
             cmds = layout.screen_detail(vm, delta, updated, offline)
@@ -151,8 +153,12 @@ def poll(now):
 
 def apply_glow(now):
     home = model.station_vm(stations.HOME_ID, records.get(stations.HOME_ID))
-    name, rgb, motion = model.glow_state(home, sys_vm, client.is_stale(now))
-    glow.set_state(name, rgb, motion, model.lit_pixels(home, sys_vm))
+    # An empty `records` means nothing has ever been fetched -- distinct
+    # from "the feed says every station is shut".
+    have_data = bool(records)
+    name, rgb, motion = model.glow_state(
+        home, sys_vm, client.is_stale(now), have_data)
+    glow.set_state(name, rgb, motion, model.lit_pixels(home, sys_vm, have_data))
 
 
 def redraw(now):
