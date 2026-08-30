@@ -152,7 +152,7 @@ def poll(now):
 def apply_glow(now):
     home = model.station_vm(stations.HOME_ID, records.get(stations.HOME_ID))
     name, rgb, motion = model.glow_state(home, sys_vm, client.is_stale(now))
-    glow.set_state(name, rgb, motion)
+    glow.set_state(name, rgb, motion, model.lit_pixels(home, sys_vm))
 
 
 def redraw(now):

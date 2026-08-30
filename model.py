@@ -392,6 +392,31 @@ def nearest_with_bikes(records, limit=3):
     return out
 
 
+PIXEL_COUNT = 4
+
+
+def lit_pixels(home_vm, sys_vm):
+    """How many NeoPixels to light: a bar graph of rentable bikes.
+
+    One pixel per bike, capped at PIXEL_COUNT, so a glance from across the
+    room gives a rough count rather than a bare yes/no.
+
+    Two states deliberately ignore the count and light every pixel, because
+    a count is meaningless for them and a full bar reads as "status" rather
+    than "quantity": a system-wide outage, and a station that is not lending.
+
+    An empty station keeps ONE pixel lit. Zero would be indistinguishable
+    from the device being off or unplugged -- the red colour carries
+    "empty", the single pixel carries "still alive".
+    """
+    if sys_vm.get("outage") or not is_lending(home_vm["status"]):
+        return PIXEL_COUNT
+    bikes = home_vm["bikes"]
+    if bikes <= 0:
+        return 1
+    return min(bikes, PIXEL_COUNT)
+
+
 def glow_state(home_vm, sys_vm, stale):
     """Pick the NeoPixel state for the home station. First match wins.
 
